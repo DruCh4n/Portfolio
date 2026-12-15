@@ -1,4 +1,5 @@
 import './style.css';
+import { LANDING_TICKERS, landing, liveBits, tickerItems } from './landing';
 import { barChart, hideTip, lineChart, sparkline, type Bar } from './charts';
 import { ago, esc, idr, num, pct, price as fmtPrice, qty as fmtQty, setPrivacy, short } from './format';
 import { FX, GOLD, MARKETS, SILVER, fetchQuotes, marketOpen, normalizeSymbol, yahooQuote } from './prices';
@@ -70,7 +71,7 @@ async function refresh(manual = false): Promise<void> {
   if (!navigator.onLine && !manual) return;
   fetching = true;
   renderStatus();
-  const syms = [...symbolsFor(db.holdings), GOLD, SILVER, ...MARKETS];
+  const syms = [...symbolsFor(db.holdings), GOLD, SILVER, ...MARKETS, ...(onLanding() ? LANDING_TICKERS : [])];
   const res = await fetchQuotes(syms, db.settings.proxyBase);
   fetching = false;
   lastFetch = Date.now();
@@ -95,9 +96,27 @@ function persist(): void {
 
 // ---------------------------------------------------------------- render
 
+const onLanding = () => !location.hash.startsWith('#/app');
+
 function render(): void {
   setPrivacy(db.settings.privacy);
   applyTheme();
+  document.body.classList.toggle('is-landing', onLanding());
+  if (onLanding()) {
+    // Only the ticker changes on a price refresh; keep the page (and its animations) in place.
+    const track = app.querySelector('.lp .tk-track');
+    if (track && app.querySelector('.lp')?.getAttribute('data-h') === String(db.holdings.length > 0)) {
+      track.innerHTML = tickerItems(db.quotes);
+      for (const [k, v] of Object.entries(liveBits(db.quotes))) {
+        const el = app.querySelector(`[data-live="${k}"]`);
+        if (el) el.textContent = v;
+      }
+      return;
+    }
+    app.innerHTML = landing(db.quotes, db.holdings.length > 0);
+    bind();
+    return;
+  }
   if (!db.holdings.length) {
     app.innerHTML = header() + emptyState();
     bind();
@@ -133,7 +152,7 @@ function render(): void {
 function header(): string {
   const d = new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
   return `<header class="top">
-    <div class="brand"><div class="logo">${icon('growth')}</div><h1>Portofolio <span class="sub">· ${d}</span></h1></div>
+    <div class="brand"><a class="logo" href="#/" title="Home">${icon('growth')}</a><h1>Portofolio <span class="sub">· ${d}</span></h1></div>
     <div class="actions">
       <span id="status" class="status">${statusText()}</span>
       ${installEvt ? `<button class="btn ghost" data-act="install" title="Install app">${icon('install')}<span class="hide-sm">Install</span></button>` : ''}
@@ -410,6 +429,7 @@ function bind(): void {
   app.querySelectorAll<HTMLElement>('[data-act]').forEach((el) => el.addEventListener('click', (e) => {
     e.preventDefault();
     const a = el.dataset.act;
+    if (a === 'demo') { if (!db.holdings.length) { db.holdings = sample(); save(db); revalue(); } location.hash = '#/app'; refresh(true); return; }
     if (a === 'refresh') refresh(true);
     else if (a === 'privacy') { db.settings.privacy = !db.settings.privacy; persist(); }
     else if (a === 'settings') openSettings();
@@ -674,6 +694,12 @@ function applyTheme(): void {
 }
 
 // ---------------------------------------------------------------- boot
+
+// Returning users go straight to their dashboard; first-time visitors see the homepage.
+if (!location.hash && db.holdings.length) history.replaceState(null, '', '#/app');
+window.addEventListener('hashchange', () => {
+  if (location.hash.startsWith('#/') || !location.hash) { window.scrollTo(0, 0); render(); }
+});
 
 revalue();
 render();

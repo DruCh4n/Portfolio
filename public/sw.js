@@ -1,6 +1,6 @@
 /* Portofolio service worker: offline app shell. Price requests always go to the network. */
-const CACHE = 'portofolio-v1';
-const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'portofolio-v2';
+const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'preview.png'];
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();

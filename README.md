@@ -1,5 +1,10 @@
 # Portofolio: live net-worth tracker (PWA)
 
+**Live website: https://druch4n.github.io/Portfolio/**
+
+Every push to `main` rebuilds and republishes the site through GitHub Actions (`.github/workflows/deploy.yml`).
+The homepage is at `#/`, the dashboard at `#/app`; returning users go straight to their dashboard.
+
 An installable web app that values everything you own at live prices:
 
 | Asset | You enter | Live price source |
